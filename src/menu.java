@@ -20,8 +20,13 @@ public class menu extends JFrame { // класс окно
     int p2x = 700,  p2y = 700, p2w = 200, p2h = 20;
     int p3x = 1100, p3y = 550, p3w = 200, p3h = 20;
 
-    // шар в конце уровня, ровно на полу
+    // шар в конце уровня на полу
     int ballX = 1700, ballY = 940, ballSize = 150;
+    int ballDir = 1;                 // 1 - вправо -1 - влево
+    int ballMoveTimer = 0;           // скок тиков едет в эту сторону
+    int ballMoveDelay = 50;          // через скок менять направление
+    java.util.Random rnd = new java.util.Random();
+    boolean oppAlive = true;        // жив ли опп
 
     menu() {
         try {
@@ -29,7 +34,6 @@ public class menu extends JFrame { // класс окно
             hero = ImageIO.read(menu.class.getResource("/hero.png"));//картинки с пк
             ball = ImageIO.read(menu.class.getResource("/buttonOut.png"));//картинки с пк
         } catch (Exception e) { //если есть ошибка покажи а не игнорируй
-            System.out.println("Ошибка загрузки: " + e);
         }
 
         JPanel panel = new JPanel() {
@@ -43,7 +47,10 @@ public class menu extends JFrame { // класс окно
                 g.fillRect(p3x, p3y, p3w, p3h);
 
                 g.drawImage(hero, heroX, heroY + 10, 150, 150, this); // рисуем героя чуть ниже
-                g.drawImage(ball, ballX, ballY, ballSize, ballSize, this); // рисуем шар
+
+                if (oppAlive) { // мяч рисуем только если он жив
+                    g.drawImage(ball, ballX, ballY, ballSize, ballSize, this); // рисуем шар
+                }
             }
         };
         panel.setBackground(new Color(8, 15, 45)); // цвет фона темно синий
@@ -72,12 +79,40 @@ public class menu extends JFrame { // класс окно
                 heroY = 930; onGround = true;
             } //если геройц чуть ниже исправляем
 
-            if (heroX + 150 > ballX && heroX < ballX + ballSize
+            if (oppAlive
+                    && heroX + 150 > ballX && heroX < ballX + ballSize
                     && heroY + 160 > ballY && heroY + 10 < ballY + ballSize) {
-                t.stop();
-                dispose();
-                new lobbi();
-                return;
+
+                boolean fromTop = jumpLeft == 0 && heroY + 150 < ballY + ballSize / 2; //герой выше половины мяча
+
+                if (fromTop) {
+                    oppAlive = false;   // минус опп
+                    jumpLeft = 15;
+                    onGround = false;
+                } else {
+                    t.stop();
+                    dispose();
+                    new lobbi();
+                    return;
+                }
+            }
+
+            if (oppAlive) {
+                ballX += 5 * ballDir; //двигаем оппа
+                if (ballX < 300) { //чтобы не заграницу
+                    ballX = 300;
+                    ballDir = 1;
+                } else if (ballX > 1500) {
+                    ballX = 1500;
+                    ballDir = -1;
+                }
+
+                ballMoveTimer++;  //двигается и потом иеняет направление сновым колвом тиков
+                if (ballMoveTimer >= ballMoveDelay) {
+                    ballMoveTimer = 0;
+                    ballDir = -ballDir;
+                    ballMoveDelay = 40 + rnd.nextInt(60); // рандомное количество тиков от 40 до 99ф
+                }
             }
 
             panel.repaint(); // перерисовка
